@@ -1,0 +1,55 @@
+#fxStage{position:absolute;inset:0;z-index:15;perspective:1400px;pointer-events:all}
+.tiles,.seal{position:absolute;inset:0}.tiles{perspective:1400px;transform-style:preserve-3d}.tiles>div{position:absolute}
+.cube{transform-style:preserve-3d}.cube i{position:absolute;inset:-.5px;background:var(--accent);border:1px solid #fff2}
+.cube i:nth-child(2){transform-origin:left;transform:rotateY(90deg);background:var(--muted)}
+.cube i:nth-child(3){transform-origin:right;transform:rotateY(-90deg);background:var(--alt)}
+.cube i:nth-child(4){transform-origin:bottom;transform:rotateX(90deg);background:var(--muted)}
+.plate{inset:0}.dot{background:var(--alt);border-radius:100%;width:96px;height:96px;margin:-48px;opacity:.52}
+.curtain{inset:0 -14%;border-inline:5px solid var(--bg)}
+.blind{left:0;width:100%;height:20.2%;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 82%,var(--muted)));border-bottom:2px solid var(--muted)}
+.stub{inset:0;background:var(--accent);transform-origin:20% 18%;mask:radial-gradient(circle 9px at 12px 0,transparent 9px,black 10px) top left/24px 100%}
+.stub i{position:absolute;inset:12% 0 auto;border-top:4px dashed var(--inverse);box-shadow:0 0 14px #fff6}
+.seal{display:grid;place-items:center;color:var(--inverse);background:color-mix(in srgb,var(--accent) 50%,transparent)}
+.stamp{padding:54px 92px;min-width:580px;max-width:1160px;text-align:center;background:var(--accent);border:1px solid currentColor;position:relative;box-shadow:0 20px 80px #0002}
+.stamp:before,.stamp:after{content:'+　　　　　　　　　　　　　　　　　　　+';font:24px var(--mono);position:absolute;left:0;right:0;top:7px}.stamp:after{bottom:7px;top:auto}
+.stamp strong{display:block;margin:17px 0 24px;font:var(--weight) 78px/1.16 var(--face)}.stamp span:last-child{font-size:21px}
+dialog{background:var(--bg);color:var(--ink);width:min(970px,93vw);padding:32px;border:1px solid var(--line);max-height:90dvh;border-radius:min(var(--radius),14px)}
+dialog::backdrop{background:#07090bcc;backdrop-filter:blur(14px)}
+dialog h3{font-size:30px;margin:0}.row:has(>.ico:last-child):has(h3),#panel>.row{justify-content:space-between}.jumps{display:grid;grid-template-columns:repeat(auto-fit,minmax(202px,1fr));gap:10px;margin:24px 0}
+.jumps button{display:block;border:1px solid var(--line);padding:16px;text-align:left;overflow-wrap:anywhere;border-radius:min(var(--radius),9px)}.jumps small{display:block;color:var(--accent);font:13px var(--mono);margin-bottom:9px}.jumps .here,.jumps button:hover{border-color:var(--accent);background:var(--tint)}.jumps svg{float:right}.jumps+p{font-size:14px}
+#toolbar,#panel{font:14px var(--sans);background:#191a1c;color:#ebebeb;--accent:#fff;--line:#ffffff2b;--radius:7px;--inverse:#111;--soft:#bfbfc3;z-index:20}
+#toolbar{position:fixed;inset:0 0 auto;height:54px;display:flex;align-items:center;gap:22px;padding:0 22px;border-bottom:1px solid #ffffff23}
+#toolbar button,#panel button{font-size:13px;border-radius:6px;padding:8px 12px}
+#toolbar button:hover,#panel button:hover{background:#ffffff20}
+#toolbar .themes,#toolbar .right,.miniRow{display:flex;align-items:center;gap:6px}
+#toolbar .right{margin-left:auto}#toolbar .themes button{color:#cbcbd0}#toolbar .themes [aria-pressed=true]{background:#ffffff23;color:white}
+.themes i{width:11px;height:11px;background:#8de1ce;border-radius:50%}.themes button:nth-child(2) i{background:#ff724e}.themes button:last-child i{background:#5980ff}
+#toolbar [data-act=save],#toolbar [data-act=save]:hover{background:#e8ebe9;color:#131416}
+.studio #desk{top:54px}.editing #desk{right:350px}
+#panel{position:fixed;inset:54px 0 0 auto;width:350px;overflow:auto;padding:16px 20px 40px}
+#panel .row{margin-bottom:14px}#panel .ico{width:32px;height:32px;padding:0}
+#panel input,#panel textarea,#toolbar select,#panel select{background:#26272b;color:#f7f7f7;border:1px solid #ffffff2b;padding:8px;border-radius:6px;min-width:0;font-size:14px}
+#panel input,#panel select,#panel textarea{display:block;width:100%;margin-top:6px;line-height:1.55}#panel textarea{resize:vertical}
+#panel label{display:block;font-size:13px;color:#cacbd0;margin:10px 0}
+details{padding:16px 0;border-top:1px solid var(--line)}summary{cursor:pointer;letter-spacing:.07em}
+.group{border-left:2px solid #626876;padding-left:12px;margin:16px 0}.group b{font:12px var(--mono);color:#b1b4c0}
+#panel p{font-size:13px;margin-top:12px}#panel .miniRow{margin:12px 0;gap:8px}#panel .miniRow button{border:1px solid var(--line);flex:1}
+#panel button:disabled{opacity:.38}#panel .bad{position:sticky;bottom:0;padding:8px;background:#702409;color:white}
+@media(max-width:880px){.identity,#toolbar .right span{display:none}#toolbar{padding:0 8px;gap:6px}#toolbar .themes button,#toolbar .right button{padding:7px;gap:4px}#toolbar select{max-width:104px}}
+@media(max-width:650px){.themes i{display:none}#panel{width:min(100vw,350px)}.editing #desk{right:0}#toolbar{gap:0}#toolbar .themes{gap:0}.jumps{grid-template-columns:1fr 1fr}dialog{padding:18px}.jumps button{padding:10px;font-size:14px}}
+@page{size:1440px 810px;margin:0}
+.printing #printBook{display:block!important}.printing #desk,.printing #toolbar{display:none!important}body.printing,html:has(body.printing){overflow:visible;height:auto}
+#printBook article{position:relative;width:1440px;height:810px;break-after:page;overflow:hidden}
+#printBook article:last-child{break-after:auto}
+#printBook article *{transition:none!important;animation:none!important}
+#printBook .pageNo{display:block;margin-left:auto}
+#printBook footer .row,#printBook header .row,#printBook .pill,#printBook .imgTools .small,#printBook .entry svg,#printBook .diff b,#printBook .cropmarks{display:none}
+#printBook .record{opacity:1}
+@media print{
+ body,html{height:auto!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #desk,#toolbar,#panel,dialog,.spark{display:none!important}#printBook{display:block!important}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+body:not(.studio) #toolbar{display:none!important}
+@media(max-width:720px){#toolbar .right [data-act=copy]{display:none}}

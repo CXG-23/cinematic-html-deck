@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cinematic HTML Deck · Starter Shell</title>
+<style>
+  :root {
+    --paper: #f6f1e7;
+    --ink: #18202c;
+    --ink-soft: #4e5968;
+    --accent: #1d4ed8;
+    --alert: #d9483b;
+    --line: rgba(24, 32, 44, 0.14);
+    --font-ui: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-serif: "Songti SC", "SimSun", Georgia, serif;
+    --font-mono: Consolas, "JetBrains Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--paper); color: var(--ink); font-family: var(--font-ui);
+  }
+
+  /* Live Stage + Transition FX Overlay */
+  #stage { position: fixed; inset: 0; overflow: hidden; }
+  .screen-layer {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    padding: clamp(20px, 3vh, 36px) clamp(28px, 4vw, 56px);
+    display: flex; flex-direction: column;
+    background: var(--paper);
+  }
+  #fxStage { position: fixed; inset: 0; z-index: 60; pointer-events: none; perspective: 1400px; }
+
+  /* Shared Top Chapter Bar */
+  .stage-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 12px; border-bottom: 1px solid var(--line); gap: 12px;
+  }
+  .chapter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chapter-pill {
+    border: 1px solid var(--line); background: transparent; color: var(--ink-soft);
+    border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .chapter-pill.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Chapter Title Seal (1.2s Hold) */
+  .fx-seal {
+    position: absolute; inset: 0; display: grid; place-items: center; z-index: 5;
+  }
+  .fx-seal__box {
+    position: relative; padding: 26px 42px; text-align: center;
+    background: rgba(246, 241, 231, 0.96); border: 1.5px solid var(--accent);
+    box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.45);
+  }
+  .fx-seal__k { display: block; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.22em; color: var(--accent); }
+  .fx-seal__t { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: 30px; font-weight: 700; }
+  .fx-seal__sub { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-soft); }
+
+  /* Minimal Bottom HUD */
+  .hud {
+    position: fixed; right: 20px; bottom: 16px; z-index: 40;
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(246, 241, 231, 0.88); border: 1px solid var(--line);
+    backdrop-filter: blur(8px); font-family: var(--font-mono); font-size: 12px;
+  }
+  .hud button { border: 0; background: transparent; color: var(--ink); cursor: pointer; padding: 2px 6px; font: inherit; }
+  .hud button:hover { color: var(--accent); }
+
+  /* Q&A Quick-Jump Grid (Press G) */
+  .qa-modal {
+    position: fixed; inset: 0; z-index: 80; background: rgba(12, 18, 32, 0.72);
+    backdrop-filter: blur(8px); display: grid; place-items: center; padding: 28px;
+  }
+  .qa-modal[hidden] { display: none; }
+  .qa-panel {
+    width: min(960px, 94vw); max-height: 84vh; overflow: auto;
+    background: var(--paper); border-radius: 16px; padding: 22px;
+  }
+  .qa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+  .qa-card {
+    text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #fff; cursor: pointer; font: inherit;
+  }
+  .qa-card.is-cur { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16); }
+
+  /* Print-Book 16:9 Mode (?print=1) */
+  #printBook { display: none; }
+  @page { size: 1440px 810px; margin: 0; }
+  @media print {
+    html, body { overflow: visible; height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #stage, #fxStage, .hud, .qa-modal { display: none !important; }
+    #printBook { display: block !important; }
+    .print-page {
+      position: relative; width: 1440px; height: 810px; overflow: hidden;
+      page-break-after: always; break-after: page;
+    }
+    .print-page:last-child { page-break-after: auto; break-after: auto; }
+  }
+</style>
+</head>
+<body>
+
+<main id="stage" aria-live="polite"></main>
+<div id="fxStage" aria-hidden="true"></div>
+<div id="printBook" aria-hidden="true"></div>
+
+<aside class="hud" aria-label="演示控制栏">
+  <button type="button" id="btnPrev" title="上一拍">‹</button>
+  <span id="beatBadge">01 / 04</span>
+  <button type="button" id="btnNext" title="下一拍">›</button>
+  <button type="button" id="btnGrid" title="快速跳转 (G)">G</button>
+  <button type="button" id="btnTimer" title="倒计时 (N)">06:00</button>
+  <button type="button" id="btnFull" title="全屏 (F)">⛶</button>
+</aside>
+
+<div class="qa-modal" id="qaModal" hidden role="dialog" aria-modal="true" aria-label="快速跳转">
+  <div class="qa-panel">
+    <strong>快速跳转（按 G 或 Esc 关闭）</strong>
+    <div class="qa-grid" id="qaGrid"></div>
+  </div>
+</div>
+
+<!-- Inline Anime.js v4 UMD here for 100% offline decks -->
+<script id="anime-umd">/* Vendor anime.umd.min.js here */</script>
+
+<script>
+(function () {
+  const CHAPTERS = [
+    { sec: 1, title: '一 · 问题由来', sub: '为什么值得做' },
+    { sec: 2, title: '二 · 核心方案', sub: '方法与创新点' },
+    { sec: 3, title: '三 · 实测结论', sub: '证据与下一步' }
+  ];
+
+  const BEATS = [
+    { screen: 'cover', sec: 0, label: '封面' },
+    { screen: 's1', sec: 1, sub: 'a', label: '一 · 问题由来（全览）' },
+    { screen: 's1', sec: 1, sub: 'b', label: '一 · 问题由来（关键高亮）' },
+    { screen: 's2', sec: 2, label: '二 · 核心方案' },
+    { screen: 'end', sec: 3, label: '致谢与参考文献' }
+  ];
+
+  const SCREEN_ORDER = ['cover', 's1', 's2', 'end'];
+
+  function renderScreenHTML(screenId, sec) {
+    const bar = sec > 0
+      ? '<header class="stage-bar"><strong>DECK TITLE</strong><nav class="chapter-pills">' +
+        CHAPTERS.map(c =>
+          '<button type="button" class="chapter-pill' + (c.sec === sec ? ' is-active' : '') +
+          '" data-jump-sec="' + c.sec + '">' + c.title + '</button>'
+        ).join('') + '</nav></header>'
+      : '';
+    return bar + '<section style="flex:1;display:grid;place-items:center;"><h1>Screen: ' + screenId + '</h1></section>';
+  }
+
+  let curBeat = -1;
+  let curLayer = null;
+  let inTransition = false;
+
+  const stage = document.getElementById('stage');
+  const beatBadge = document.getElementById('beatBadge');
+  const qaModal = document.getElementById('qaModal');
+  const qaGrid = document.getElementById('qaGrid');
+
+  function fmtBeat(i) {
+    return String(i + 1).padStart(2, '0') + ' / ' + String(BEATS.length).padStart(2, '0');
+  }
+
+  function applySubState(layer, beat) {
+    if (!layer) return;
+    layer.dataset.sub = beat.sub || '';
+  }
+
+  function goToBeat(idx) {
+    const target = Math.max(0, Math.min(BEATS.length - 1, idx));
+    if (inTransition || target === curBeat) return;
+    const prev = curBeat >= 0 ? BEATS[curBeat] : null;
+    const next = BEATS[target];
+
+    // Same screen, sub-beat step: mutate live state without page swap
+    if (prev && prev.screen === next.screen) {
+      curBeat = target;
+      beatBadge.textContent = fmtBeat(curBeat);
+      applySubState(curLayer, next);
+      return;
+    }
+
+    inTransition = true;
+    const nextLayer = document.createElement('div');
+    nextLayer.className = 'screen-layer';
+    nextLayer.innerHTML = renderScreenHTML(next.screen, next.sec);
+    nextLayer.querySelectorAll('[data-jump-sec]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sec = Number(btn.dataset.jumpSec);
+        const hit = BEATS.findIndex(b => b.sec === sec);
+        if (hit >= 0) goToBeat(hit);
+      });
+    });
+
+    const swap = () => {
+      if (curLayer) curLayer.remove();
+      stage.appendChild(nextLayer);
+      curLayer = nextLayer;
+      curBeat = target;
+      beatBadge.textContent = fmtBeat(curBeat);
+      applySubState(curLayer, next);
+      inTransition = false;
+    };
+
+    // Hook runCreativeChapterTransition(...) here when prev && prev.sec !== next.sec
+    swap();
+  }
+
+  // Q&A Grid (G)
+  function toggleGrid(force) {
+    const open = typeof force === 'boolean' ? force : qaModal.hidden;
+    if (open) {
+      qaGrid.innerHTML = BEATS.map((b, i) =>
+        '<button type="button" class="qa-card' + (i === curBeat ? ' is-cur' : '') + '" data-b="' + i + '">' +
+        '<div><b>' + fmtBeat(i) + '</b></div><div>' + b.label + '</div></button>'
+      ).join('');
+      qaGrid.querySelectorAll('[data-b]').forEach(btn => {
+        btn.addEventListener('click', () => { toggleGrid(false); goToBeat(Number(btn.dataset.b)); });
+      });
+    }
+    qaModal.hidden = !open;
+  }
+
+  // Rehearsal Timer (N)
+  let remainSec = 360, timerId = null;
+  const btnTimer = document.getElementById('btnTimer');
+  function paintTimer() {
+    const m = Math.floor(Math.abs(remainSec) / 60);
+    const s = Math.abs(remainSec) % 60;
+    btnTimer.textContent = (remainSec < 0 ? '-' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+  function toggleTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; return; }
+    timerId = setInterval(() => { remainSec -= 1; paintTimer(); }, 1000);
+  }
+
+  // Print-Book (?print=1)
+  function buildPrintBook() {
+    const book = document.getElementById('printBook');
+    book.innerHTML = '';
+    SCREEN_ORDER.forEach(screenId => {
+      const beat = BEATS.find(b => b.screen === screenId) || { screen: screenId, sec: 0 };
+      const page = document.createElement('section');
+      page.className = 'print-page screen-layer';
+      page.innerHTML = renderScreenHTML(beat.screen, beat.sec);
+      book.appendChild(page);
+    });
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => goToBeat(curBeat - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goToBeat(curBeat + 1));
+  document.getElementById('btnGrid').addEventListener('click', () => toggleGrid());
+  btnTimer.addEventListener('click', toggleTimer);
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+    if (e.key === 'Escape') { toggleGrid(false); return; }
+    if (e.key === 'g' || e.key === 'G') { toggleGrid(); return; }
+    if (e.key === 'n' || e.key === 'N') { toggleTimer(); return; }
+    if (e.key === 'f' || e.key === 'F') { document.getElementById('btnFull').click(); return; }
+    if (!qaModal.hidden) return;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); goToBeat(curBeat + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); goToBeat(curBeat - 1); }
+    else if (e.key === 'Home') goToBeat(0);
+    else if (e.key === 'End') goToBeat(BEATS.length - 1);
+  });
+
+  if (new URLSearchParams(location.search).get('print') === '1') {
+    buildPrintBook();
+  } else {
+    goToBeat(0);
+  }
+})();
+</script>
+</body>
+</html>
