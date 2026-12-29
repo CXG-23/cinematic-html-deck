@@ -3,17 +3,34 @@ const extras={a:'系列 A',b:'系列 B',unit:'单位',hits:'重点行号（用�
 const sampleNames=[initial.saved?'我的草稿':'通用占位','材料筛选','社区书房']
 const options=(a,n)=>a.map((s,i)=>`<option value="${i}" ${i==n?'selected':''}>${esc(s)}</option>`).join('')
 let drafts=[]
+function matchTheme(){
+ const result=chooseDeck(doc),n=automatic?result.index:theme
+ if(n!==theme||document.body.dataset.alt!==String(hasAlt(n)))style(n)
+ const picker=$('#themeChoice')
+ picker.value=automatic?'auto':String(n)
+ picker.options[0].textContent='自动 · '+styles[result.index]
+ $('#choiceNote').textContent=automatic?result.reason:'手动选择'
+}
 function mountStudio(){
  let toolbar=$('#toolbar')
  if(!studio){toolbar.hidden=true;return}
- toolbar.innerHTML=`<div class="identity">◩　Cinematic Deck</div><div class="themes">${styles.map((x,i)=>`<button data-theme-btn="${i}"><i></i>${x}</button>`).join('')}</div>
+ toolbar.innerHTML=`<div class="identity">◩　Cinematic Deck</div><div class="picker"><select id="themeChoice" aria-label="模板选择"><option value="auto">自动选择</option>${styles.map((x,i)=>`<option value="${i}">${x}</option>`).join("")}</select><span id="choiceNote" aria-live="polite"></span></div>
  <select id="sample" aria-label="切换示例内容">${options(sampleNames,activeSample)}</select>
  <div class="right"><button data-act="copy" aria-label="保存可编辑副本" title="保存可编辑副本">保存副本</button><button data-act="edit" aria-label="编辑本页">${icon('edit')}<span>编辑本页</span></button><button data-act="save" aria-label="导出演示">${icon('save')}<span>导出演示</span></button></div>`
  document.body.classList.add('studio')
+ matchTheme()
+ $('#themeChoice').onchange=e=>{
+  if(locked){matchTheme();return}
+  automatic=e.target.value==='auto'
+  if(!automatic)style(+e.target.value)
+  matchTheme();refresh(BEATS[cur].i,BEATS[cur].j)
+  if(!panel.hidden)editor()
+  e.target.blur()
+ }
  $('#sample').onchange=e=>{
   if(locked){e.target.value=activeSample;return}
   drafts[activeSample]=doc;activeSample=+e.target.value;doc=drafts[activeSample]||structuredClone(examples[activeSample])
-  let b=BEATS[cur];resetTime();refresh(Math.min(b.i,doc.slides.length-1),b.j)
+  matchTheme();let b=BEATS[cur];resetTime();refresh(Math.min(b.i,doc.slides.length-1),b.j)
   if(!panel.hidden)editor();e.target.blur()
  }
 }
@@ -33,7 +50,7 @@ function editor(){
  panel.innerHTML=`<div class="row"><strong>编辑本页</strong>${btn('close','关闭','edit')}</div>
  <select id="which" aria-label="跳到页面">${options(doc.slides.map((a,j)=>num(j+1)+'　'+names[a.type]+' · '+pageTitle(a)),i)}</select>
  <div class="miniRow"><button data-act="copy">保存可编辑副本</button><button data-act="print">打印讲义</button></div>
- <details ${i===0?'open':''}><summary>全稿设置</summary>${field('主标题',doc,'title')}${field('副标题',doc,'sub',true)}${field('署名或栏目',doc,'by')}<label>倒计时（分钟）<input id="minutes" type="number" min="1" max="120" value="${doc.minutes}"></label></details>
+ <details ${i===0?'open':''}><summary>全稿设置</summary>${field('主标题',doc,'title')}${field('副标题',doc,'sub',true)}${field('署名或栏目',doc,'by')}${field('主要听众',doc,'audience')}${field('演示目的',doc,'purpose')}<p class="autoNote">自动模式会参考标题、听众、目的和正文，也可在顶部手动锁定风格。</p><label>倒计时（分钟）<input id="minutes" type="number" min="1" max="120" value="${doc.minutes}"></label></details>
  <details ${s.type==='index'?'open':''}><summary>章节名称与转场</summary>${doc.chapters.map((c,n)=>n?`<div class="group">${field(num(n)+'　章节名',c,'name')}${field('英文小标',c,'en')}<label>入场效果<select data-effect="${n}">${options(effects,effectOf(c))}</select></label><button data-demo="${n}">试播本章转场</button></div>`:'').join('')}</details>
  ${i===0?'':`<details open><summary>${names[s.type]}内容</summary>
  ${field('标题',s,'title')}${field('说明',s,'body',true)}
@@ -49,7 +66,7 @@ function editor(){
  </details><p class="status">更改仅保留在当前窗口。保存可编辑副本可继续修改，导出演示会移除编辑工具。投影时建议每页只保留一个重点。</p>`
  $('#which').onchange=e=>{go(first(+e.target.value),true);e.target.blur()}
  $('#minutes').onchange=e=>{doc.minutes=Math.round(Math.max(1,Math.min(120,+e.target.value||6)));e.target.value=doc.minutes;resetTime()}
- const update=()=>{refresh(i,BEATS[cur].j);$('#which').options[i].textContent=num(i+1)+'　'+names[s.type]+' · '+pageTitle(s);checkSize()}
+ const update=()=>{matchTheme();refresh(i,BEATS[cur].j);$('#which').options[i].textContent=num(i+1)+'　'+names[s.type]+' · '+pageTitle(s);checkSize()}
  function checkSize(){
   const el=stage.firstElementChild
   const warning=all('.copy,.coverText,.figure,.detail,.table,.rail,.value,.tabs,nav',el).some(a=>a.scrollWidth>a.clientWidth+2||a.offsetHeight>el.offsetHeight-194)
@@ -72,7 +89,7 @@ function editor(){
   }catch{alert('图片无法读取，请选择 PNG、JPEG 或 WebP。')}
  })
  all('[data-clear]',panel).forEach(a=>a.onclick=()=>{delete s[a.dataset.clear];update();editor()})
- function rebuild(j){refresh(j);editor()}
+ function rebuild(j){matchTheme();refresh(j);editor()}
  $('#insert').onclick=()=>{let a=structuredClone(examples[0].slides[+$('#type').value]);a.sec=s.sec;doc.slides.splice(i+1,0,a);rebuild(i+1)}
  $('#remove').onclick=()=>{if(confirm('从这份草稿移除本页？')){doc.slides.splice(i,1);rebuild(i-1)}}
  all('[data-move]',panel).forEach(a=>a.onclick=()=>{let n=i+ +a.dataset.move;[doc.slides[i],doc.slides[n]]=[doc.slides[n],s];rebuild(n)})
@@ -85,7 +102,7 @@ function packageHTML(editable){
  for(let id of ['fxStage','panel'])copy.querySelector('#'+id).hidden=true
  copy.querySelector('#board').removeAttribute('style');copy.querySelector('#qaModal').removeAttribute('open')
  copy.querySelectorAll('.spark').forEach(a=>a.remove())
- copy.querySelector('#model').textContent=JSON.stringify({doc,theme,studio:editable,saved:editable}).replaceAll('<','\\u003c')
+ copy.querySelector('#model').textContent=JSON.stringify({doc:editable?doc:{...doc,audience:undefined,purpose:undefined},theme,auto:editable&&automatic,studio:editable,saved:editable}).replaceAll('<','\\u003c')
  if(!editable){copy.querySelector('#assets').textContent=JSON.stringify(plates.map((url,n)=>n===theme?url:null));copy.querySelector('#examples').textContent='[]';copy.querySelector('#authoring')?.remove()}
  return '<!doctype html>\n'+copy.outerHTML
 }

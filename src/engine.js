@@ -67,7 +67,7 @@ function fit(){
  $('#board').style.setProperty('--fit',Math.min(w/1440,h/high))
 }
 function style(n){
- theme=n;document.body.dataset.theme=n
+ theme=n;document.body.dataset.theme=n;document.body.dataset.live=n>=3;document.body.dataset.alt=hasAlt(n)
  document.body.style.setProperty('--art','url("'+picture(n)+'")')
  all('[data-theme-btn]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.themeBtn===n))
 }
@@ -131,7 +131,7 @@ function printBook(){
 }
 function paintPrint(){printBook();all('.screen-layer',book).forEach(fitText)}
 addEventListener('beforeprint',paintPrint)
-const actions={
+const actions={variant,
  next:()=>go(cur+1),prev:()=>go(cur-1),reset:()=>go(0,true),menu:()=>jump(),close:()=>dialog.close(),fx:()=>jump(true),
  edit:()=>togglePanel(),timer:timing,save:()=>save(false),copy:()=>save(true),print:()=>{printBook();window.print()},
  full:async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{alert('请在独立窗口中按 F11 全屏。')}},
@@ -149,7 +149,7 @@ document.addEventListener('click',e=>{
  if(d.go!=null){if(dialog.open)dialog.close();go(+d.go,true)}
  if(d.step!=null){go(first(BEATS[cur].i)+ +d.step,true);spark(b)}
  if(d.fx!=null){dialog.close();transition(+d.fx,+d.fx%6+1,1,()=>{})}
- if(d.themeBtn!=null){style(+d.themeBtn);refresh(BEATS[cur].i,BEATS[cur].j)}
+ 
  if(d.act)actions[d.act]?.()
  if(e.detail)b.blur()
 })
@@ -162,14 +162,14 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches?.('input:not([type=range]),textarea,select,[contenteditable]'))return
  if(e.target.type==='range'&&['arrowleft','arrowright','home','end'].includes(k))return
  if(e.target.tagName==='BUTTON'&&[' ','enter'].includes(k))return
- const keys={g:actions.menu,n:timing,r:resetTime,f:actions.full,p:actions.print,e:()=>{if(studio)togglePanel()},home:actions.reset,end:()=>go(BEATS.length-1,true)}
+ const keys={t:variant,g:actions.menu,n:timing,r:resetTime,f:actions.full,p:actions.print,e:()=>{if(studio)togglePanel()},home:actions.reset,end:()=>go(BEATS.length-1,true)}
  if(Object.hasOwn(keys,k)){if(!e.repeat)keys[k]();return}
  if(['arrowright','arrowleft','pagedown','pageup','enter','backspace',' '].includes(k)){
   e.preventDefault();if(!e.repeat)go(cur+(['arrowleft','pageup','backspace'].includes(k)?-1:1))
  }
 })
 let touch
-stage.addEventListener('touchstart',e=>{touch=$('.exploring',stage)?null:e.target.closest('input,button,.inspection')?null:e.touches[0]},{passive:true})
+stage.addEventListener('touchstart',e=>{touch=$('.exploring',stage)?null:e.target.closest('input,button,.inspection,.poster:has(.sceneTools)')?null:e.touches[0]},{passive:true})
 stage.addEventListener('touchend',e=>{if(!touch)return;let t=e.changedTouches[0],x=t.clientX-touch.clientX;if(Math.abs(x)>45&&Math.abs(x)>Math.abs(t.clientY-touch.clientY)*1.5)go(cur+(x<0?1:-1));touch=null},{passive:true})
 stage.addEventListener('pointermove',e=>{let b=e.target.closest('.entry,.item');if(b){let r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)/r.width*100+'%');b.style.setProperty('--my',(e.clientY-r.top)/r.height*100+'%')}})
 

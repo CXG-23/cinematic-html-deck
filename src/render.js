@@ -2,13 +2,14 @@ const $=(s,e=document)=>e.querySelector(s),all=(s,e=document)=>Array.from(e.quer
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const num=n=>String(n).padStart(2,'0')
 const names={cover:'封面',index:'互动目录',statement:'问题陈述',metric:'数字揭示',steps:'步骤轨道',lens:'光学放大镜',bars:'分组图表',scan:'光束巡检',switch:'变量开关',compare:'图片对照',quote:'引语',summary:'逐条结论',refs:'参考资料',end:'结束页'}
-const styles=['金翎','朱墨','错版'],en=['GILT','FOLIO','OFFSET']
+const styles=['金翎','朱墨','错版','紫晶光室','青绿山河','磁力构成','晴海放映'],en=['GILT','FOLIO','OFFSET']
 const effects=['方块翻浪','孔版网点','斜切叠印','百叶折页','放射涟漪','齿孔撕页','金扇开屏','胶片错版']
-const effectOf=c=>c.fx===0&&!c.fixed?[6,0,7][theme]:c.fx
+const effectOf=c=>c.fx===0&&!c.fixed?[6,0,7,4,5,0,3][theme]:c.fx
 const icons={next:'M4 12h16m-6-6 6 6-6 6',prev:'M20 12H4m6-6-6 6 6 6',menu:'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6h-6z M14 14h6v6h-6z',full:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5',edit:'M4 16L16 4l4 4L8 20H4zM14 6l4 4',close:'M6 6l12 12M18 6 6 18',save:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',play:'M7 4v16l13-8z',reset:'M5 10a7.5 7.5 0 1 1 1 7M5 4v6h6',clock:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 7v5l3 2'}
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`
 const btn=(k,label,action=k)=>`<button class="ico" data-act="${action}" aria-label="${label}" title="${label}">${icon(k)}</button>`
 const initial=JSON.parse($('#model').textContent),examples=JSON.parse($('#examples').textContent)
+let automatic=initial.auto===true
 let doc=initial.doc,theme=initial.theme,studio=initial.studio,cur=0,locked=false,tour=0,playing=false,time=0,deadline,interval=0,activeSample=0
 const stage=$('#stage'),fx=$('#fxStage'),dialog=$('#qaModal'),panel=$('#panel'),book=$('#printBook')
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -23,7 +24,7 @@ const pageTitle=s=>s.type==='cover'?doc.title:s.title
 function logo(){return `<svg class="mark" viewBox="0 0 44 36">${[
  Array.from({length:13},(_,n)=>`<path d="M22 30L22 9" transform="rotate(${n*12-72} 22 30)" stroke-width="2.5"/>`).join(''),
  Array.from({length:15},(_,k)=>`<path d="M22 5V31" transform="rotate(${k*12} 22 18)"/>`).join(''),
- Array.from({length:6},(_,n)=>`<path d="M22 1V35" transform="rotate(${n*30} 22 18)" stroke-width="4"/>`).join('')][theme]}</svg>`}
+ Array.from({length:6},(_,n)=>`<path d="M22 1V35" transform="rotate(${n*30} 22 18)" stroke-width="4"/>`).join('') ][[0,1,2,2,0,1,0][theme]]}</svg>`}
 function stageBar(s){
  return `<header><button data-go="0" title="返回封面" aria-label="返回封面" class="brand">${logo()}<span>${esc(doc.title)}</span></button>
  <nav>${parts().map(n=>`<button data-go="${firstSec(n)}" class="chapter ${s.sec===n?'selected':''}">${esc(doc.chapters[n].name)}</button>`).join('')}</nav>
@@ -49,7 +50,7 @@ function layout(s,i){
   <div class="signature mono">${logo()}<span>${esc(cover?doc.by:doc.chapters[6].en)}</span></div>
   <h1 style="--len:${Math.max(5,[...title].length)}">${esc(title)}</h1>
   <p>${esc(cover?doc.sub:s.body)}</p>${cover?pill('开始演示'):pill('从头播放','reset')}</div>
-  ${lightControls()}</section>`
+  ${theme<3?lightControls():sceneControls()}</section>`
  }
  if(t==='index')return split(`<div class="entries">${parts().map(n=>`<button class="entry" data-go="${firstSec(n)}"><i>${num(n)}</i><strong>${esc(doc.chapters[n].name)}</strong><small class="mono">${esc(doc.chapters[n].en)}</small>${icon('next')}</button>`).join('')}</div>`)
  if(t==='statement'||t==='quote')return `<section class="manifest"><div class="slice"></div><div class="copy">${t==='quote'?'<div class="qm">“</div>':caption(s)}${h(s)}${p(s)}</div></section>`
@@ -85,7 +86,7 @@ function render(i,print=false){
    }
   }
  }
- if($('.poster',el))artwork(el,print)
+ if($('.poster',el))(theme<3?artwork:sceneArtwork)(el,print)
  if(s.type==='index')indexArt(el,print)
  return el
 }
